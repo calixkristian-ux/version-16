@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionale FALSER - Sistema Gestionale Metalmeccanico</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f7fa; color: #2c3e50; line-height: 1.6; }
+        .header { background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%); color: white; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); position: sticky; top: 0; z-index: 100; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-title { font-size: 24px; font-weight: 700; margin: 0; }
+        .header-right { display: flex; gap: 15px; align-items: center; }
+        .status-badge { background: rgba(255, 255, 255, 0.2); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .status-dot { width: 8px; height: 8px; background: #4ade80; border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .header-btn { background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.3); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; transition: all 0.3s; }
+        .header-btn:hover { background: rgba(255, 255, 255, 0.3); transform: translateY(-2px); }
+        .container { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 80px); }
+        .sidebar { background: white; border-right: 1px solid #e0e6ed; padding: 20px 0; overflow-y: auto; }
+        .nav-section { padding: 15px 0; border-bottom: 1px solid #e0e6ed; }
+        .nav-title { padding: 0 20px; font-size: 11px; font-weight: 700; color: #7f8c8d; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .nav-item { padding: 12px 20px; color: #555; cursor: pointer; transition: all 0.3s; border-left: 3px solid transparent; font-size: 14px; font-weight: 500; }
+        .nav-item:hover { background: #f0f3f7; color: #0066cc; border-left-color: #0066cc; }
+        .nav-item.active { background: #ecf0f7; color: #0066cc; border-left-color: #0066cc; font-weight: 600; }
+        .main-content { padding: 40px; overflow-y: auto; }
+        .page-header { margin-bottom: 30px; }
+        .page-title { font-size: 32px; font-weight: 700; color: #2c3e50; margin-bottom: 8px; }
+        .page-subtitle { font-size: 14px; color: #7f8c8d; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; }
+        .card { background: white; border-radius: 12px; padding: 25px; border: 1px solid #e0e6ed; transition: all 0.3s; }
+        .card:hover { border-color: #0066cc; box-shadow: 0 4px 12px rgba(0, 102, 204, 0.1); }
+        .card-title { font-size: 16px; font-weight: 700; color: #2c3e50; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #2c3e50; font-weight: 600; font-size: 13px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 14px; border: 1px solid #e0e6ed; border-radius: 8px; font-size: 14px; font-family: inherit; transition: all 0.3s; background: #fafbfc; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #0066cc; background: white; box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1); }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; transition: all 0.3s; width: 100%; }
+        .btn-primary { background: #0066cc; color: white; }
+        .btn-primary:hover { background: #0052a3; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3); }
+        .btn-success { background: #10b981; color: white; }
+        .btn-success:hover { background: #059669; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
+        .btn-danger { background: #ef4444; color: white; padding: 8px 16px; width: auto; font-size: 12px; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-small { padding: 8px 16px; width: auto; font-size: 12px; }
+        .stat-box { background: linear-gradient(135deg, #f0f4f8 0%, #ffffff 100%); padding: 20px; border-radius: 10px; border: 1px solid #e0e6ed; text-align: center; }
+        .stat-label { font-size: 12px; color: #7f8c8d; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 28px; color: #0066cc; font-weight: 700; }
+        .table-container { overflow-x: auto; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f0f4f8; color: #2c3e50; padding: 14px; text-align: left; font-weight: 600; font-size: 12px; border-bottom: 2px solid #e0e6ed; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 14px; border-bottom: 1px solid #e0e6ed; font-size: 14px; color: #2c3e50; }
+        tr:hover { background: #f9fafb; }
+        .status-badge-small { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .status-lavorando { background: #dbeafe; color: #0369a1; }
+        .status-finito { background: #dcfce7; color: #166534; }
+        .status-non-timbrato { background: #fee2e2; color: #991b1b; }
+        .status-da-fare { background: #fef3c7; color: #92400e; }
+        .status-in-corso { background: #dbeafe; color: #0369a1; }
+        .status-completato { background: #dcfce7; color: #166534; }
+        .employee-card { background: linear-gradient(135deg, #f0f4f8 0%, #ffffff 100%); padding: 20px; border-radius: 10px; border: 1px solid #e0e6ed; cursor: pointer; transition: all 0.3s; margin-bottom: 15px; }
+        .employee-card:hover { border-color: #0066cc; box-shadow: 0 4px 12px rgba(0, 102, 204, 0.1); transform: translateY(-2px); }
+        .employee-name { font-size: 16px; font-weight: 700; color: #2c3e50; margin-bottom: 12px; }
+        .employee-role { font-size: 12px; color: #7f8c8d; margin-bottom: 12px; font-weight: 600; }
+        .employee-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .employee-stat { background: white; padding: 10px; border-radius: 6px; text-align: center; border: 1px solid #e0e6ed; }
+        .employee-stat-value { font-size: 18px; font-weight: 700; color: #0066cc; }
+        .employee-stat-label { font-size: 10px; color: #7f8c8d; margin-top: 4px; font-weight: 600; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .empty-state { text-align: center; padding: 40px 20px; color: #7f8c8d; }
+        .empty-state-icon { font-size: 48px; margin-bottom: 15px; }
+        .empty-state p { font-size: 14px; }
+        .message { padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; font-weight: 600; }
+        .message.success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .message.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .message.info { background: #dbeafe; color: #0369a1; border: 1px solid #bfdbfe; }
+        .work-item { background: #f9fafb; padding: 15px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #0066cc; }
+        .work-item h4 { color: #2c3e50; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+        .work-item p { color: #7f8c8d; font-size: 12px; margin: 4px 0; }
+        .timer { font-size: 24px; font-weight: 700; color: #10b981; font-family: 'Courier New', monospace; margin: 10px 0; }
+        .pieces-info { background: #f0f4f8; padding: 10px; border-radius: 6px; margin-top: 8px; font-size: 13px; }
+        .pieces-info strong { color: #0066cc; }
+        @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: repeat(2, 1fr); } .container { grid-template-columns: 1fr; } .sidebar { display: none; } }
+        @media (max-width: 768px) { .header { flex-direction: column; gap: 15px; padding: 15px 20px; } .main-content { padding: 20px; } .grid-3 { grid-template-columns: 1fr; } .page-title { font-size: 24px; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <div style="font-size: 32px;">🏭</div>
+            <h1 class="header-title">FALSER</h1>
+        </div>
+        <div class="header-right">
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span>Sistema Online</span>
+            </div>
+            <button class="header-btn" onclick="mostraSupport()">💬 Supporto</button>
+            <button class="header-btn" onclick="mostraInfo()">ℹ️ Info</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="nav-section">
+                <div class="nav-title">Principale</div>
+                <div class="nav-item active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+                <div class="nav-item" onclick="switchTab('timbrature')">⏱️ Timbrature</div>
+                <div class="nav-item" onclick="switchTab('lavori')">🔧 Lavori</div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-title">Gestione</div>
+                <div class="nav-item" onclick="switchTab('dipendenti')">👥 Dipendenti</div>
+                <div class="nav-item" onclick="switchTab('statistiche')">📈 Statistiche</div>
+                <div class="nav-item" onclick="switchTab('impostazioni')">⚙️ Impostazioni</div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-title">Dati</div>
+                <div class="nav-item" onclick="switchTab('export')">📥 Export/Import</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div id="dashboard" class="tab-content active">
+                <div class="page-header">
+                    <div class="page-title">Dashboard</div>
+                    <div class="page-subtitle">Panoramica generale del gestionale</div>
+                </div>
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-title">📊 Ore Totali</div>
+                        <div class="stat-box">
+                            <div class="stat-label">Ore Lavorate</div>
+                            <div class="stat-value" id="dashOreTotal">0h</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">✅ Lavori Completati</div>
+                        <div class="stat-box">
+                            <div class="stat-label">Totale</div>
+                            <div class="stat-value" id="dashLavoriCompletati">0</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">👥 Dipendenti Attivi</div>
+                        <div class="stat-box">
+                            <div class="stat-label">Lavorando Ora</div>
+                            <div class="stat-value" id="dashDipendentiAttivi">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">🔄 Stato Dipendenti</div>
+                        <div id="dashStatoDipendenti"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🏭 Stato Macchine</div>
+                        <div id="dashStatoMacchine"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="timbrature" class="tab-content">
+                <div class="page-header">
+                    <div class="page-title">Timbrature</div>
+                    <div class="page-subtitle">Gestisci inizio e fine lavorazioni</div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">⏱️ Nuova Timbratura</div>
+                        <div id="timbratureMessage"></div>
+                        <div class="form-group">
+                            <label>Dipendente</label>
+                            <select id="timbraturaDipendente"><option value="">Seleziona dipendente...</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Lavorazione</label>
+                            <select id="timbraturaLavorazione"><option value="">Seleziona lavorazione...</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Macchina</label>
+                            <select id="timbraturaMacchina"><option value="">Seleziona macchina...</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo Timbratura</label>
+                            <select id="timbraturaTipo">
+                                <option value="">Seleziona tipo...</option>
+                                <option value="inizio">Inizio Lavoro</option>
+                                <option value="fine">Fine Lavoro</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Numero Pezzi (solo per inizio)</label>
+                            <input type="number" id="timbraturaPezzi" placeholder="Inserisci numero pezzi" min="0">
+                        </div>
+                        <button onclick="nuovaTimbratura()" class="btn btn-success" style="font-size: 16px; padding: 16px;">✓ TIMBRA</button>
+                        <div class="stats-grid" style="margin-top: 25px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <div class="stat-box">
+                                <div class="stat-label">Timbrature Oggi</div>
+                                <div class="stat-value" id="statTimbratureOggi">0</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-label">In Corso</div>
+                                <div class="stat-value" id="statInCorso">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🔄 Timbrature in Corso</div>
+                        <div id="timbratureInCorso"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="lavori" class="tab-content">
+                <div class="page-header">
+                    <div class="page-title">Lavori</div>
+                    <div class="page-subtitle">Gestisci i lavori in corso</div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">➕ Nuovo Lavoro</div>
+                        <div id="lavoriMessage"></div>
+                        <div class="form-group">
+                            <label>Nome Lavoro</label>
+                            <select id="lavoriNome" onchange="document.getElementById('lavoriNomeCustom').value = this.value"><option value="">Seleziona lavorazione...</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>O Inserisci Personalizzato</label>
+                            <input type="text" id="lavoriNomeCustom" placeholder="Inserisci lavorazione personalizzata">
+                        </div>
+                        <div class="form-group">
+                            <label>Seriale Macchina</label>
+                            <select id="lavoriSeriale"><option value="">Seleziona macchina...</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Dipendente Assegnato</label>
+                            <select id="lavoriDipendente"><option value="">Seleziona dipendente...</option></select>
+                        </div>
+                        <button onclick="aggiungiLavoro()" class="btn btn-success">➕ Aggiungi Lavoro</button>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🔍 Filtri</div>
+                        <div class="form-group">
+                            <label>Stato</label>
+                            <select id="filtroStato" onchange="aggiornaDashboard()">
+                                <option value="">Tutti gli stati</option>
+                                <option value="da-fare">Da Fare</option>
+                                <option value="in-corso">In Corso</option>
+                                <option value="completato">Completato</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Dipendente</label>
+                            <select id="filtroDipendente" onchange="aggiornaDashboard()"><option value="">Tutti i dipendenti</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Macchina</label>
+                            <select id="filtroMacchina" onchange="aggiornaDashboard()"><option value="">Tutte le macchine</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📋 Lista Lavori</div>
+                    <div class="table-container">
+                        <table id="tabellaLavori">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Macchina</th>
+                                    <th>Dipendente</th>
+                                    <th>Stato</th>
+                                    <th>Data Creazione</th>
+                                    <th>Azioni</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dipendenti" class="tab-content">
+                <div class="page-header">
+                    <div class="page-title">Dipendenti</div>
+                    <div class="page-subtitle">Gestisci il team</div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">👥 Team FALSER</div>
+                        <div id="dipendentiList"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">⚙️ Gestione Dipendenti</div>
+                        <div class="form-group">
+                            <label>Nome Dipendente</label>
+                            <input type="text" id="nuovoDipendenteName" placeholder="Inserisci nome">
+                        </div>
+                        <div class="form-group">
+                            <label>Ruolo</label>
+                            <input type="text" id="nuovoDipendenteRole" placeholder="Inserisci ruolo">
+                        </div>
+                        <button onclick="aggiungiDipendente()" class="btn btn-success" style="margin-bottom: 10px;">➕ Aggiungi Dipendente</button>
+                        <div id="configDipendenti"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="statistiche" class="tab-content">
+                <div class="page-header">
+                    <div class="page-title">Statistiche</div>
+                    <div class="page-subtitle">Analisi produttività e performance</div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">📊 Statistiche Generali</div>
+                        <div id="statisticheGenerali"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🏭 Statistiche Macchine</div>
+                        <div id="statisticheMacchine"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">👤 Produttività per Dipendente</div>
+                    <div class="table-container">
+                        <table id="tabellaProduttivita">
+                            <thead>
+                                <tr>
+                                    <th>Dipendente</th>
+                                    <th>Ore Lavorate</th>
+                                    <th>Lavori Completati</th>
+                                    <th>Tempo Medio</th>
+                                    <th>% Produttività</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="impostazioni" class="tab-content">
+                <div class="page-header">
+                    <div class="page-title">Impostazioni</div>
+                    <div class="page-subtitle">Personalizza il gestionale</div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">🎨 Personalizzazione</div>
+                        <div class="form-group">
+                            <label>Nome Azienda</label>
+                            <input type="text" id="impostNomeAzienda" value="FALSER">
+                        </div>
+                        <div class="form-group">
+                            <label>Nome Gestionale</label>
+                            <input type="text" id="impostNomeGestionale" value="Gestionale FALSER">
+                        </div>
+                        <button onclick="salvaImpostazioni()" class="btn btn-primary">💾 Salva Impostazioni</button>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🔧 Manutenzione</div>
+                        <button onclick="pulisciDati()" class="btn btn-danger" style="margin-bottom: 10px;">🗑️ Pulisci Dati</button>
+                        <button onclick="resetDati()" class="btn btn-danger">↻ Reset Completo</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">⚙️ Configurazione Macchine</div>
+                    <div id="configMacchine"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📋 Configurazione Lavorazioni</div>
+                    <div id="configLavorazioni"></div>
+                </div>
+            </div>
+
+            <div id="export" class="tab-content">
+                <div class="page-header">
+                    <div class="page-title">Export/Import</div>
+                    <div class="page-subtitle">Backup e ripristino dati</div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">📥 Export Dati</div>
+                        <button onclick="esportaJSON()" class="btn btn-primary" style="margin-bottom: 10px;">📄 Scarica JSON</button>
+                        <button onclick="esportaExcel()" class="btn btn-primary">📊 Scarica Excel</button>
+                        <div id="exportStats" style="margin-top: 20px;"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📤 Import Dati</div>
+                        <div class="form-group">
+                            <label>Carica File JSON</label>
+                            <input type="file" id="importFile" accept=".json">
+                        </div>
+                        <button onclick="importaJSON()" class="btn btn-success">📤 Importa Dati</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dati = {
+            azienda: "FALSER",
+            gestionale: "Gestionale FALSER",
+            versione: "1.0",
+            dipendenti: [
+                { id: 1, nome: 'Evandro', ruolo: 'Supervisore' },
+                { id: 2, nome: 'Maheard', ruolo: 'Capo Progetti' },
+                { id: 3, nome: 'Fabio', ruolo: 'Capo Meccanico' },
+                { id: 4, nome: 'Kristian', ruolo: 'Capo Lavori' },
+                { id: 5, nome: 'Idiris', ruolo: 'Montaggio' },
+                { id: 6, nome: 'Bekim', ruolo: 'Addetto ai Premontaggi' },
+                { id: 7, nome: 'Andreas', ruolo: 'Titolare Azienda' }
+            ],
+            lavorazioni: [
+                'Premontaggio pianale 4500',
+                'Premontaggio pianale 6500',
+                'Premontaggio ammortizzatori orizzontali',
+                'Premontaggio cilindro ribaltamento pianale',
+                'Montaggio meccanico',
+                'Cablaggio elettrico',
+                'Collaudo macchina'
+            ],
+            timbrature: [],
+            lavori: [],
+            macchine: [
+                { seriale: 'LT7-001', stato: 'disponibile' },
+                { seriale: 'LT7-002', stato: 'disponibile' },
+                { seriale: 'LT7-003', stato: 'disponibile' }
+            ]
+        };
+
+        function init() {
+            caricaDati();
+            popolaSelect();
+            aggiornaDashboard();
+            setInterval(aggiornaDashboard, 1000);
+        }
+
+        function caricaDati() {
+            const datiSalvati = localStorage.getItem('gestionaleFALSER');
+            if (datiSalvati) dati = JSON.parse(datiSalvati);
+        }
+
+        function salvaDati() {
+            localStorage.setItem('gestionaleFALSER', JSON.stringify(dati));
+        }
+
+        function mostraMessaggio(testo, tipo, elemento) {
+            elemento.innerHTML = `<div class="message ${tipo}">${testo}</div>`;
+            setTimeout(() => { elemento.innerHTML = ''; }, 3000);
+        }
+
+        function popolaSelect() {
+            const selects = ['timbraturaDipendente', 'lavoriDipendente', 'filtroDipendente'];
+            selects.forEach(id => {
+                const select = document.getElementById(id);
+                select.innerHTML = '<option value="">Seleziona dipendente...</option>';
+                dati.dipendenti.forEach(d => {
+                    const option = document.createElement('option');
+                    option.value = d.id;
+                    option.textContent = `${d.nome} (${d.ruolo})`;
+                    select.appendChild(option);
+                });
+            });
+
+            const selectTimbratureLavorazioni = document.getElementById('timbraturaLavorazione');
+            selectTimbratureLavorazioni.innerHTML = '<option value="">Seleziona lavorazione...</option>';
+            dati.lavorazioni.forEach(lav => {
+                const option = document.createElement('option');
+                option.value = lav;
+                option.textContent = lav;
+                selectTimbratureLavorazioni.appendChild(option);
+            });
+
+            const selectLavorazioni = document.getElementById('lavoriNome');
+            selectLavorazioni.innerHTML = '<option value="">Seleziona lavorazione...</option>';
+            dati.lavorazioni.forEach(lav => {
+                const option = document.createElement('option');
+                option.value = lav;
+                option.textContent = lav;
+                selectLavorazioni.appendChild(option);
+            });
+
+            const selectMacchine = document.getElementById('timbraturaMacchina');
+            selectMacchine.innerHTML = '<option value="">Seleziona macchina...</option>';
+            dati.macchine.forEach(mac => {
+                const option = document.createElement('option');
+                option.value = mac.seriale;
+                option.textContent = mac.seriale;
+                selectMacchine.appendChild(option);
+            });
+
+            const selectSeriale = document.getElementById('lavoriSeriale');
+            selectSeriale.innerHTML = '<option value="">Seleziona macchina...</option>';
+            dati.macchine.forEach(mac => {
+                const option = document.createElement('option');
+                option.value = mac.seriale;
+                option.textContent = mac.seriale;
+                selectSeriale.appendChild(option);
+            });
+
+            const selectFiltroMacchina = document.getElementById('filtroMacchina');
+            selectFiltroMacchina.innerHTML = '<option value="">Tutte le macchine</option>';
+            dati.macchine.forEach(mac => {
+                const option = document.createElement('option');
+                option.value = mac.seriale;
+                option.textContent = mac.seriale;
+                selectFiltroMacchina.appendChild(option);
+            });
+        }
+
+        function nuovaTimbratura() {
+            const dipId = document.getElementById('timbraturaDipendente').value;
+            const lavorazione = document.getElementById('timbraturaLavorazione').value;
+            const macchina = document.getElementById('timbraturaMacchina').value;
+            const tipo = document.getElementById('timbraturaTipo').value;
+            const pezzi = tipo === 'inizio' ? parseInt(document.getElementById('timbraturaPezzi').value) || 0 : 0;
+            const messageDiv = document.getElementById('timbratureMessage');
+
+            if (!dipId || !lavorazione || !macchina || !tipo) {
+                mostraMessaggio('❌ Compila tutti i campi', 'error', messageDiv);
+                return;
+            }
+
+            const dip = dati.dipendenti.find(d => d.id == dipId);
+            const ultimaTimbratura = dati.timbrature.filter(t => t.dipId == dipId).pop();
+            
+            if (ultimaTimbratura && ultimaTimbratura.tipo === tipo) {
+                mostraMessaggio(`❌ Impossibile: ultima timbratura è già "${tipo}"`, 'error', messageDiv);
+                return;
+            }
+
+            dati.timbrature.push({
+                id: Date.now(),
+                dipId: dipId,
+                dipendente: dip.nome,
+                lavorazione: lavorazione,
+                macchina: macchina,
+                tipo: tipo,
+                pezzi: pezzi,
+                timestamp: new Date().toISOString(),
+                data: new Date().toLocaleDateString('it-IT')
+            });
+
+            salvaDati();
+            mostraMessaggio(`✓ Timbratura ${tipo} registrata per ${dip.nome}`, 'success', messageDiv);
+            document.getElementById('timbraturaDipendente').value = '';
+            document.getElementById('timbraturaLavorazione').value = '';
+            document.getElementById('timbraturaMacchina').value = '';
+            document.getElementById('timbraturaTipo').value = '';
+            document.getElementById('timbraturaPezzi').value = '';
+            aggiornaDashboard();
+        }
+
+        function aggiungiLavoro() {
+            let nome = document.getElementById('lavoriNome').value.trim();
+            const nomeCustom = document.getElementById('lavoriNomeCustom').value.trim();
+            const seriale = document.getElementById('lavoriSeriale').value;
+            const dipId = document.getElementById('lavoriDipendente').value;
+            const messageDiv = document.getElementById('lavoriMessage');
+
+            if (nomeCustom) nome = nomeCustom;
+
+            if (!nome || !seriale || !dipId) {
+                mostraMessaggio('❌ Compila tutti i campi', 'error', messageDiv);
+                return;
+            }
+
+            const dip = dati.dipendenti.find(d => d.id == dipId);
+
+            dati.lavori.push({
+                id: Date.now(),
+                nome: nome,
+                seriale: seriale,
+                dipId: dipId,
+                dipendente: dip.nome,
+                stato: 'da-fare',
+                dataCreazione: new Date().toLocaleDateString('it-IT'),
+                dataCompletamento: null
+            });
+
+            salvaDati();
+            mostraMessaggio(`✓ Lavoro "${nome}" aggiunto`, 'success', messageDiv);
+            document.getElementById('lavoriNome').value = '';
+            document.getElementById('lavoriNomeCustom').value = '';
+            document.getElementById('lavoriSeriale').value = '';
+            document.getElementById('lavoriDipendente').value = '';
+            aggiornaDashboard();
+        }
+
+        function cambiaStatoLavoro(lavId, nuovoStato) {
+            const lavoro = dati.lavori.find(l => l.id == lavId);
+            if (lavoro) {
+                lavoro.stato = nuovoStato;
+                if (nuovoStato === 'completato') {
+                    lavoro.dataCompletamento = new Date().toLocaleDateString('it-IT');
+                }
+                salvaDati();
+                aggiornaDashboard();
+            }
+        }
+
+        function eliminaLavoro(lavId) {
+            if (confirm('Elimina questo lavoro?')) {
+                dati.lavori = dati.lavori.filter(l => l.id !== lavId);
+                salvaDati();
+                aggiornaDashboard();
+            }
+        }
+
+        function calcolaOreLavorate(dipId) {
+            const timbratureDip = dati.timbrature.filter(t => t.dipId == dipId);
+            let totalSeconds = 0;
+
+            for (let i = 0; i < timbratureDip.length; i += 2) {
+                const inizio = timbratureDip[i];
+                const fine = timbratureDip[i + 1];
+
+                if (inizio && inizio.tipo === 'inizio') {
+                    const dataInizio = new Date(inizio.timestamp);
+                    const dataFine = fine ? new Date(fine.timestamp) : new Date();
+                    const diffMs = dataFine - dataInizio;
+                    totalSeconds += Math.floor(diffMs / 1000);
+                }
+            }
+
+            const ore = Math.floor(totalSeconds / 3600);
+            const minuti = Math.floor((totalSeconds % 3600) / 60);
+            return `${ore}h ${minuti}m`;
+        }
+
+        function calcolaOreTotali() {
+            let totalSeconds = 0;
+            dati.dipendenti.forEach(dip => {
+                const timbratureDip = dati.timbrature.filter(t => t.dipId == dip.id);
+                for (let i = 0; i < timbratureDip.length; i += 2) {
+                    const inizio = timbratureDip[i];
+                    const fine = timbratureDip[i + 1];
+                    if (inizio && inizio.tipo === 'inizio') {
+                        const dataInizio = new Date(inizio.timestamp);
+                        const dataFine = fine ? new Date(fine.timestamp) : new Date();
+                        const diffMs = dataFine - dataInizio;
+                        totalSeconds += Math.floor(diffMs / 1000);
+                    }
+                }
+            });
+            const ore = Math.floor(totalSeconds / 3600);
+            const minuti = Math.floor((totalSeconds % 3600) / 60);
+            return `${ore}h ${minuti}m`;
+        }
+
+        function contaDipendentiAttivi() {
+            const timbratureAttive = dati.timbrature.filter(t => {
+                if (t.tipo !== 'inizio') return false;
+                const haFine = dati.timbrature.some(t2 => t2.dipId === t.dipId && t2.tipo === 'fine' && new Date(t2.timestamp) > new Date(t.timestamp));
+                return !haFine;
+            });
+            return new Set(timbratureAttive.map(t => t.dipId)).size;
+        }
+
+        function avviaTimer(timbratureId, timestamp) {
+            const timerElement = document.getElementById(`timer-${timbratureId}`);
+            if (!timerElement) return;
+
+            const updateTimer = () => {
+                const inizio = new Date(timestamp);
+                const ora = Math.floor((new Date() - inizio) / 1000);
+                const ore = Math.floor(ora / 3600);
+                const minuti = Math.floor((ora % 3600) / 60);
+                const secondi = ora % 60;
+                
+                const oreStr = ore > 0 ? `${ore}h ${minuti}m ${secondi}s` : `${minuti}m ${secondi}s`;
+                if (timerElement) timerElement.textContent = oreStr;
+            };
+
+            updateTimer();
+            setInterval(updateTimer, 1000);
+        }
+
+        function aggiornaDashboard() {
+            const oreTotal = calcolaOreTotali();
+            const lavoriCompletati = dati.lavori.filter(l => l.stato === 'completato').length;
+            const dipendentiAttivi = contaDipendentiAttivi();
+
+            document.getElementById('dashOreTotal').textContent = oreTotal;
+            document.getElementById('dashLavoriCompletati').textContent = lavoriCompletati;
+            document.getElementById('dashDipendentiAttivi').textContent = dipendentiAttivi;
+
+            const statoDipDiv = document.getElementById('dashStatoDipendenti');
+            statoDipDiv.innerHTML = '';
+            dati.dipendenti.forEach(dip => {
+                const timbratureDip = dati.timbrature.filter(t => t.dipId == dip.id);
+                const ultimaTimbratura = timbratureDip[timbratureDip.length - 1];
+                const stato = ultimaTimbratura && ultimaTimbratura.tipo === 'inizio' ? 'Lavorando' : 'Non Timbrato';
+                const badge = `<span class="status-badge-small status-${stato.toLowerCase().replace(' ', '-')}">${stato}</span>`;
+                statoDipDiv.innerHTML += `<div style="margin-bottom: 8px;"><strong>${dip.nome}</strong> ${badge}</div>`;
+            });
+
+            const statoMacDiv = document.getElementById('dashStatoMacchine');
+            statoMacDiv.innerHTML = '';
+            dati.macchine.forEach(mac => {
+                const lavoriMac = dati.lavori.filter(l => l.seriale === mac.seriale && l.stato !== 'completato');
+                const stato = lavoriMac.length > 0 ? 'In Uso' : 'Disponibile';
+                const badge = `<span class="status-badge-small status-${stato.toLowerCase().replace(' ', '-')}">${stato}</span>`;
+                statoMacDiv.innerHTML += `<div style="margin-bottom: 8px;"><strong>${mac.seriale}</strong> ${badge}</div>`;
+            });
+
+            const timbratureInCorsoDiv = document.getElementById('timbratureInCorso');
+            const timbratureAttive = dati.timbrature.filter(t => {
+                if (t.tipo !== 'inizio') return false;
+                const haFine = dati.timbrature.some(t2 => t2.dipId === t.dipId && t2.tipo === 'fine' && new Date(t2.timestamp) > new Date(t.timestamp));
+                return !haFine;
+            });
+            
+            if (timbratureAttive.length === 0) {
+                timbratureInCorsoDiv.innerHTML = '<div class="empty-state"><div class="empty-state-icon">😴</div><p>Nessuna timbratura in corso</p></div>';
+            } else {
+                timbratureInCorsoDiv.innerHTML = '';
+                timbratureAttive.forEach(t => {
+                    const pezziInfo = t.pezzi > 0 ? `<div class="pieces-info"><strong>📦 Pezzi:</strong> ${t.pezzi}</div>` : '';
+                    timbratureInCorsoDiv.innerHTML += `
+                        <div class="work-item">
+                            <h4>${t.dipendente}</h4>
+                            <p>🏭 ${t.macchina}</p>
+                            <p>📋 ${t.lavorazione}</p>
+                            <div class="timer" id="timer-${t.id}">0m 0s</div>
+                            ${pezziInfo}
+                        </div>
+                    `;
+                    avviaTimer(t.id, t.timestamp);
+                });
+            }
+
+            document.getElementById('statTimbratureOggi').textContent = dati.timbrature.filter(t => t.data === new Date().toLocaleDateString('it-IT')).length;
+            document.getElementById('statInCorso').textContent = timbratureAttive.length;
+
+            const tabellaLavori = document.getElementById('tabellaLavori').querySelector('tbody');
+            tabellaLavori.innerHTML = '';
+
+            let lavoriFiltrati = dati.lavori;
+            const filtroStato = document.getElementById('filtroStato').value;
+            const filtroDip = document.getElementById('filtroDipendente').value;
+            const filtroMac = document.getElementById('filtroMacchina').value;
+
+            if (filtroStato) lavoriFiltrati = lavoriFiltrati.filter(l => l.stato === filtroStato);
+            if (filtroDip) lavoriFiltrati = lavoriFiltrati.filter(l => l.dipId == filtroDip);
+            if (filtroMac) lavoriFiltrati = lavoriFiltrati.filter(l => l.seriale === filtroMac);
+
+            lavoriFiltrati.forEach(l => {
+                const row = tabellaLavori.insertRow();
+                const statoBadge = `<span class="status-badge-small status-${l.stato}">${l.stato.replace('-', ' ')}</span>`;
+                row.innerHTML = `
+                    <td>${l.nome}</td>
+                    <td>${l.seriale}</td>
+                    <td>${l.dipendente}</td>
+                    <td>${statoBadge}</td>
+                    <td>${l.dataCreazione}</td>
+                    <td>
+                        <select onchange="cambiaStatoLavoro(${l.id}, this.value)" style="padding: 6px; border-radius: 4px; border: 1px solid #e0e6ed;">
+                            <option value="da-fare" ${l.stato === 'da-fare' ? 'selected' : ''}>Da Fare</option>
+                            <option value="in-corso" ${l.stato === 'in-corso' ? 'selected' : ''}>In Corso</option>
+                            <option value="completato" ${l.stato === 'completato' ? 'selected' : ''}>Completato</option>
+                        </select>
+                        <button onclick="eliminaLavoro(${l.id})" class="btn-danger btn-small" style="margin-top: 5px;">🗑️</button>
+                    </td>
+                `;
+            });
+
+            const dipendentiListDiv = document.getElementById('dipendentiList');
+            dipendentiListDiv.innerHTML = '';
+            dati.dipendenti.forEach(dip => {
+                const oreLavorate = calcolaOreLavorate(dip.id);
+                const lavoriCompletatiDip = dati.lavori.filter(l => l.dipId == dip.id && l.stato === 'completato').length;
+                const timbratureDip = dati.timbrature.filter(t => t.dipId == dip.id);
+                const ultimaTimbratura = timbratureDip[timbratureDip.length - 1];
+                const stato = ultimaTimbratura && ultimaTimbratura.tipo === 'inizio' ? 'Lavorando' : 'Non Timbrato';
+
+                dipendentiListDiv.innerHTML += `
+                    <div class="employee-card">
+                        <div class="employee-name">${dip.nome}</div>
+                        <div class="employee-role">${dip.ruolo}</div>
+                        <div class="employee-stats">
+                            <div class="employee-stat">
+                                <div class="employee-stat-value">${oreLavorate}</div>
+                                <div class="employee-stat-label">Ore</div>
+                            </div>
+                            <div class="employee-stat">
+                                <div class="employee-stat-value">${lavoriCompletatiDip}</div>
+                                <div class="employee-stat-label">Lavori</div>
+                            </div>
+                            <div class="employee-stat">
+                                <div class="employee-stat-value">${timbratureDip.length}</div>
+                                <div class="employee-stat-label">Timbrature</div>
+                            </div>
+                            <div class="employee-stat">
+                                <div class="employee-stat-value" style="font-size: 12px;">${stato}</div>
+                                <div class="employee-stat-label">Stato</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const statGenDiv = document.getElementById('statisticheGenerali');
+            statGenDiv.innerHTML = `
+                <div style="background: #f9fafb; padding: 15px; border-radius: 8px;">
+                    <p style="margin-bottom: 10px;"><strong>📊 Ore Totali:</strong> ${oreTotal}</p>
+                    <p style="margin-bottom: 10px;"><strong>✅ Lavori Completati:</strong> ${lavoriCompletati}</p>
+                    <p style="margin-bottom: 10px;"><strong>🔄 Lavori in Corso:</strong> ${dati.lavori.filter(l => l.stato === 'in-corso').length}</p>
+                    <p><strong>📋 Lavori Totali:</strong> ${dati.lavori.length}</p>
+                </div>
+            `;
+
+            const statMacDiv = document.getElementById('statisticheMacchine');
+            statMacDiv.innerHTML = '';
+            dati.macchine.forEach(mac => {
+                const lavoriMac = dati.lavori.filter(l => l.seriale === mac.seriale);
+                const lavoriCompletatiMac = lavoriMac.filter(l => l.stato === 'completato').length;
+                statMacDiv.innerHTML += `<p style="margin-bottom: 10px;"><strong>${mac.seriale}:</strong> ${lavoriCompletatiMac}/${lavoriMac.length} completati</p>`;
+            });
+
+            const tabellaProduttivita = document.getElementById('tabellaProduttivita').querySelector('tbody');
+            tabellaProduttivita.innerHTML = '';
+            dati.dipendenti.forEach(dip => {
+                const oreLavorate = calcolaOreLavorate(dip.id);
+                const lavoriCompletatiDip = dati.lavori.filter(l => l.dipId == dip.id && l.stato === 'completato').length;
+                const timbratureDip = dati.timbrature.filter(t => t.dipId == dip.id && t.tipo === 'inizio').length;
+                const tempoMedio = timbratureDip > 0 ? (parseInt(oreLavorate) / timbratureDip).toFixed(2) : '0';
+                const produttivita = lavoriCompletatiDip > 0 ? ((lavoriCompletatiDip / dati.lavori.length) * 100).toFixed(1) : '0';
+
+                const row = tabellaProduttivita.insertRow();
+                row.innerHTML = `
+                    <td>${dip.nome}</td>
+                    <td>${oreLavorate}</td>
+                    <td>${lavoriCompletatiDip}</td>
+                    <td>${tempoMedio}h</td>
+                    <td>${produttivita}%</td>
+                `;
+            });
+
+            aggiornaDipendentiConfig();
+            aggiornaMacchineConfig();
+            aggiornalavorazioniConfig();
+        }
+
+        function aggiornaDipendentiConfig() {
+            const configDiv = document.getElementById('configDipendenti');
+            configDiv.innerHTML = '';
+            dati.dipendenti.forEach((dip, idx) => {
+                configDiv.innerHTML += `
+                    <div style="background: #f9fafb; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center;">
+                        <div style="flex: 1;">
+                            <input type="text" value="${dip.nome}" onchange="dati.dipendenti[${idx}].nome = this.value; salvaDati(); aggiornaDashboard();" style="width: 100%; padding: 8px; border: 1px solid #e0e6ed; border-radius: 6px; margin-bottom: 5px;">
+                            <input type="text" value="${dip.ruolo}" onchange="dati.dipendenti[${idx}].ruolo = this.value; salvaDati(); aggiornaDashboard();" style="width: 100%; padding: 8px; border: 1px solid #e0e6ed; border-radius: 6px;">
+                        </div>
+                        <button onclick="dati.dipendenti.splice(${idx}, 1); salvaDati(); aggiornaDashboard();" class="btn btn-danger" style="width: auto; padding: 8px 12px; height: fit-content;">🗑️</button>
+                    </div>
+                `;
+            });
+        }
+
+        function aggiungiDipendente() {
+            const nome = document.getElementById('nuovoDipendenteName').value.trim();
+            const ruolo = document.getElementById('nuovoDipendenteRole').value.trim();
+            if (!nome || !ruolo) { alert('❌ Compila nome e ruolo'); return; }
+            const nuovoId = Math.max(...dati.dipendenti.map(d => d.id), 0) + 1;
+            dati.dipendenti.push({ id: nuovoId, nome: nome, ruolo: ruolo });
+            salvaDati();
+            document.getElementById('nuovoDipendenteName').value = '';
+            document.getElementById('nuovoDipendenteRole').value = '';
+            aggiornaDashboard();
+            alert('✓ Dipendente aggiunto!');
+        }
+
+        function aggiornaMacchineConfig() {
+            const configDiv = document.getElementById('configMacchine');
+            configDiv.innerHTML = '';
+            dati.macchine.forEach((mac, idx) => {
+                configDiv.innerHTML += `
+                    <div style="background: #f9fafb; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center;">
+                        <input type="text" value="${mac.seriale}" onchange="dati.macchine[${idx}].seriale = this.value; salvaDati(); aggiornaDashboard();" style="flex: 1; padding: 8px; border: 1px solid #e0e6ed; border-radius: 6px;">
+                        <button onclick="dati.macchine.splice(${idx}, 1); salvaDati(); aggiornaDashboard();" class="btn btn-danger" style="width: auto; padding: 8px 12px;">🗑️</button>
+                    </div>
+                `;
+            });
+            configDiv.innerHTML += `<button onclick="aggiungiMacchina()" class="btn btn-success" style="margin-top: 10px;">➕ Aggiungi Macchina</button>`;
+        }
+
+        function aggiungiMacchina() {
+            const nuovaSeriale = prompt('Inserisci il seriale della nuova macchina:');
+            if (nuovaSeriale && nuovaSeriale.trim()) {
+                dati.macchine.push({ seriale: nuovaSeriale.trim(), stato: 'disponibile' });
+                salvaDati();
+                aggiornaDashboard();
+            }
+        }
+
+        function aggiornalavorazioniConfig() {
+            const configDiv = document.getElementById('configLavorazioni');
+            configDiv.innerHTML = '';
+            dati.lavorazioni.forEach((lav, idx) => {
+                configDiv.innerHTML += `
+                    <div style="background: #f9fafb; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center;">
+                        <input type="text" value="${lav}" onchange="dati.lavorazioni[${idx}] = this.value; salvaDati();" style="flex: 1; padding: 8px; border: 1px solid #e0e6ed; border-radius: 6px;">
+                        <button onclick="dati.lavorazioni.splice(${idx}, 1); salvaDati(); aggiornaDashboard();" class="btn btn-danger" style="width: auto; padding: 8px 12px;">🗑️</button>
+                    </div>
+                `;
+            });
+            configDiv.innerHTML += `<button onclick="aggiungiLavorazione()" class="btn btn-success" style="margin-top: 10px;">➕ Aggiungi Lavorazione</button>`;
+        }
+
+        function aggiungiLavorazione() {
+            const nuovaLav = prompt('Inserisci il nome della nuova lavorazione:');
+            if (nuovaLav && nuovaLav.trim()) {
+                dati.lavorazioni.push(nuovaLav.trim());
+                salvaDati();
+                aggiornaDashboard();
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function salvaImpostazioni() {
+            dati.azienda = document.getElementById('impostNomeAzienda').value;
+            dati.gestionale = document.getElementById('impostNomeGestionale').value;
+            salvaDati();
+            alert('✓ Impostazioni salvate!');
+        }
+
+        function pulisciDati() {
+            if (confirm('Pulisci tutti i dati?')) {
+                dati.timbrature = [];
+                dati.lavori = [];
+                salvaDati();
+                aggiornaDashboard();
+                alert('✓ Dati puliti!');
+            }
+        }
+
+        function resetDati() {
+            if (confirm('Reset completo?')) {
+                localStorage.removeItem('gestionaleFALSER');
+                location.reload();
+            }
+        }
+
+        function esportaJSON() {
+            const dataStr = JSON.stringify(dati, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'gestionale_falser_backup.json';
+            link.click();
+        }
+
+        function esportaExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            if (dati.timbrature.length > 0) {
+                const wsTimbrature = XLSX.utils.json_to_sheet(dati.timbrature);
+                XLSX.utils.book_append_sheet(wb, wsTimbrature, 'Timbrature');
+            }
+            
+            if (dati.lavori.length > 0) {
+                const wsLavori = XLSX.utils.json_to_sheet(dati.lavori);
+                XLSX.utils.book_append_sheet(wb, wsLavori, 'Lavori');
+            }
+            
+            if (dati.dipendenti.length > 0) {
+                const wsDipendenti = XLSX.utils.json_to_sheet(dati.dipendenti);
+                XLSX.utils.book_append_sheet(wb, wsDipendenti, 'Dipendenti');
+            }
+            
+            if (dati.macchine.length > 0) {
+                const wsMacchine = XLSX.utils.json_to_sheet(dati.macchine);
+                XLSX.utils.book_append_sheet(wb, wsMacchine, 'Macchine');
+            }
+            
+            const statistiche = dati.dipendenti.map(dip => ({
+                Dipendente: dip.nome,
+                Ruolo: dip.ruolo,
+                'Ore Lavorate': calcolaOreLavorate(dip.id),
+                'Lavori Completati': dati.lavori.filter(l => l.dipId == dip.id && l.stato === 'completato').length,
+                'Timbrature Totali': dati.timbrature.filter(t => t.dipId == dip.id).length
+            }));
+            const wsStatistiche = XLSX.utils.json_to_sheet(statistiche);
+            XLSX.utils.book_append_sheet(wb, wsStatistiche, 'Statistiche');
+            
+            XLSX.writeFile(wb, `gestionale_falser_${new Date().toLocaleDateString('it-IT').replace(/\//g, '-')}.xlsx`);
+        }
+
+        function importaJSON() {
+            const file = document.getElementById('importFile').files[0];
+            if (!file) { alert('❌ Seleziona un file'); return; }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    dati = JSON.parse(e.target.result);
+                    salvaDati();
+                    aggiornaDashboard();
+                    alert('✓ Dati importati!');
+                } catch (err) {
+                    alert('❌ Errore nel file JSON');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function mostraSupport() {
+            alert('📧 Email: calixkristian@gmail.com');
+        }
+
+        function mostraInfo() {
+            alert('Gestionale FALSER v' + dati.versione);
+        }
+
+        init();
+    </script>
+</body>
+</html>
